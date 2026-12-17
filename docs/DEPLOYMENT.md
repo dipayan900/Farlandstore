@@ -2,7 +2,7 @@
 
 1. Provision PostgreSQL with TLS and automated backups.
 2. Set DATABASE_URL, a random 32+ byte AUTH_SECRET, and UPI_ID in the hosting provider secret manager.
-3. Run npx prisma migrate deploy as a release step.
+3. For the initial schema bootstrap, run npm run db:push against the provisioned database. Before routine production releases, create and commit reviewed Prisma migration SQL, then use npx prisma migrate deploy.
 4. Configure the Minecraft plugin bridge and Discord bot only after their server-side secrets are provisioned.
 5. Configure private object storage for payment evidence. Never store uploaded proofs in public web assets.
 6. Configure a custom domain and HTTPS, security headers, CSP, rate limits and monitoring.
