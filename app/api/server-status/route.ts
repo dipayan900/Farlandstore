@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 export const runtime = "nodejs";
-export const revalidate = 30;
+export const dynamic = "force-dynamic";
 export async function GET() {
  try {
   const response = await fetch("https://api.mcsrvstat.us/3/play.farland.in", { next: { revalidate: 30 }, signal: AbortSignal.timeout(5000) });
