@@ -1,11 +1,51 @@
-generator client { provider = "prisma-client-js" }
-datasource db { provider = "postgresql" url = env("DATABASE_URL") }
-enum UserRole { PLAYER SUPPORT ADMIN OWNER }
-enum OrderStatus { PENDING_PAYMENT PAYMENT_REVIEW PAID REJECTED CANCELLED REFUND_PENDING REFUNDED }
-enum DeliveryStatus { QUEUED PROCESSING DELIVERED FAILED }
-enum PaymentStatus { INITIATED SUBMITTED VERIFIED REJECTED FAILED REFUNDED }
-enum ProductCategory { RANK CRATE_KEY BUNDLE CLAIM_BLOCK }
-enum TicketStatus { OPEN IN_PROGRESS WAITING_PLAYER CLOSED }
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+enum UserRole {
+  PLAYER
+  SUPPORT
+  ADMIN
+  OWNER
+}
+enum OrderStatus {
+  PENDING_PAYMENT
+  PAYMENT_REVIEW
+  PAID
+  REJECTED
+  CANCELLED
+  REFUND_PENDING
+  REFUNDED
+}
+enum DeliveryStatus {
+  QUEUED
+  PROCESSING
+  DELIVERED
+  FAILED
+}
+enum PaymentStatus {
+  INITIATED
+  SUBMITTED
+  VERIFIED
+  REJECTED
+  FAILED
+  REFUNDED
+}
+enum ProductCategory {
+  RANK
+  CRATE_KEY
+  BUNDLE
+  CLAIM_BLOCK
+}
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  WAITING_PLAYER
+  CLOSED
+}
 model User {
  id String @id @default(cuid())
  email String @unique
