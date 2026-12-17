@@ -26,6 +26,7 @@ model User {
  referralsMade Referral[] @relation("Referrer")
  referralReceived Referral? @relation("Referred")
  auditLogs AuditLog[] @relation("Actor")
+ sessions Session[]
  @@index([role, createdAt])
 }
 model MinecraftAccount {
@@ -248,4 +249,13 @@ model AuditLog {
  actor User? @relation("Actor", fields:[actorUserId], references:[id], onDelete:SetNull)
  @@index([targetType, targetId, createdAt])
  @@index([actorUserId, createdAt])
+}
+model Session {
+ id String @id @default(cuid())
+ tokenHash String @unique
+ userId String
+ expiresAt DateTime
+ createdAt DateTime @default(now())
+ user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+ @@index([userId, expiresAt])
 }
