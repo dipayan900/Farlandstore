@@ -1,0 +1,251 @@
+generator client { provider = "prisma-client-js" }
+datasource db { provider = "postgresql" url = env("DATABASE_URL") }
+enum UserRole { PLAYER SUPPORT ADMIN OWNER }
+enum OrderStatus { PENDING_PAYMENT PAYMENT_REVIEW PAID REJECTED CANCELLED REFUND_PENDING REFUNDED }
+enum DeliveryStatus { QUEUED PROCESSING DELIVERED FAILED }
+enum PaymentStatus { INITIATED SUBMITTED VERIFIED REJECTED FAILED REFUNDED }
+enum ProductCategory { RANK CRATE_KEY BUNDLE CLAIM_BLOCK }
+enum TicketStatus { OPEN IN_PROGRESS WAITING_PLAYER CLOSED }
+model User {
+ id String @id @default(cuid())
+ email String @unique
+ passwordHash String?
+ displayName String?
+ role UserRole @default(PLAYER)
+ emailVerifiedAt DateTime?
+ disabledAt DateTime?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ minecraft MinecraftAccount?
+ orders Order[]
+ wallet WalletAccount?
+ wishlist WishlistItem[]
+ tickets SupportTicket[]
+ notifications Notification[]
+ achievements UserAchievement[]
+ referralsMade Referral[] @relation("Referrer")
+ referralReceived Referral? @relation("Referred")
+ auditLogs AuditLog[] @relation("Actor")
+ @@index([role, createdAt])
+}
+model MinecraftAccount {
+ id String @id @default(cuid())
+ userId String @unique
+ uuid String @unique
+ username String
+ verifiedAt DateTime
+ linkedAt DateTime @default(now())
+ user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+ @@index([username])
+}
+model Product {
+ id String @id @default(cuid())
+ slug String @unique
+ name String
+ category ProductCategory
+ description String
+ pricePaise Int
+ currency String @default("INR")
+ active Boolean @default(true)
+ featured Boolean @default(false)
+ metadata Json?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ orderItems OrderItem[]
+ wishlistItems WishlistItem[]
+ @@index([category, active])
+}
+model Order {
+ id String @id @default(cuid())
+ orderNumber String @unique
+ userId String
+ status OrderStatus @default(PENDING_PAYMENT)
+ currency String @default("INR")
+ subtotalPaise Int
+ discountPaise Int @default(0)
+ totalPaise Int
+ couponId String?
+ giftRecipientUuid String?
+ giftRecipientName String?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ user User @relation(fields:[userId], references:[id], onDelete:Restrict)
+ items OrderItem[]
+ payment Payment?
+ deliveryJobs DeliveryJob[]
+ @@index([userId, createdAt])
+ @@index([status, createdAt])
+}
+model OrderItem {
+ id String @id @default(cuid())
+ orderId String
+ productId String
+ productNameSnapshot String
+ unitPricePaise Int
+ quantity Int
+ metadataSnapshot Json?
+ order Order @relation(fields:[orderId], references:[id], onDelete:Cascade)
+ product Product @relation(fields:[productId], references:[id], onDelete:Restrict)
+ @@index([orderId])
+}
+model Payment {
+ id String @id @default(cuid())
+ orderId String @unique
+ status PaymentStatus @default(INITIATED)
+ provider String @default("UPI_MANUAL")
+ utr String? @unique
+ proofObjectKey String?
+ verifiedByUserId String?
+ reviewerNote String?
+ submittedAt DateTime?
+ verifiedAt DateTime?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ order Order @relation(fields:[orderId], references:[id], onDelete:Restrict)
+ @@index([status, createdAt])
+}
+model DeliveryJob {
+ id String @id @default(cuid())
+ orderId String
+ idempotencyKey String @unique
+ status DeliveryStatus @default(QUEUED)
+ attempts Int @default(0)
+ nextAttemptAt DateTime @default(now())
+ lastError String?
+ deliveredAt DateTime?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ order Order @relation(fields:[orderId], references:[id], onDelete:Restrict)
+ @@index([status, nextAttemptAt])
+}
+model WalletAccount {
+ id String @id @default(cuid())
+ userId String @unique
+ balancePaise Int @default(0)
+ updatedAt DateTime @updatedAt
+ user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+ entries WalletEntry[]
+}
+model WalletEntry {
+ id String @id @default(cuid())
+ walletId String
+ amountPaise Int
+ reason String
+ referenceId String? @unique
+ createdAt DateTime @default(now())
+ wallet WalletAccount @relation(fields:[walletId], references:[id], onDelete:Restrict)
+ @@index([walletId, createdAt])
+}
+model WishlistItem {
+ id String @id @default(cuid())
+ userId String
+ productId String
+ createdAt DateTime @default(now())
+ user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+ product Product @relation(fields:[productId], references:[id], onDelete:Cascade)
+ @@unique([userId, productId])
+}
+model Coupon {
+ id String @id @default(cuid())
+ code String @unique
+ percentOff Int?
+ amountOffPaise Int?
+ maxRedemptions Int?
+ redemptionCount Int @default(0)
+ active Boolean @default(true)
+ startsAt DateTime?
+ expiresAt DateTime?
+ createdAt DateTime @default(now())
+}
+model Referral {
+ id String @id @default(cuid())
+ referrerId String
+ referredId String @unique
+ code String @unique
+ rewardPaise Int @default(0)
+ qualifiedAt DateTime?
+ createdAt DateTime @default(now())
+ referrer User @relation("Referrer", fields:[referrerId], references:[id], onDelete:Restrict)
+ referred User @relation("Referred", fields:[referredId], references:[id], onDelete:Restrict)
+}
+model SupportTicket {
+ id String @id @default(cuid())
+ userId String
+ subject String
+ category String
+ status TicketStatus @default(OPEN)
+ discordThreadId String?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ user User @relation(fields:[userId], references:[id], onDelete:Restrict)
+ messages TicketMessage[]
+}
+model TicketMessage {
+ id String @id @default(cuid())
+ ticketId String
+ authorUserId String?
+ body String
+ createdAt DateTime @default(now())
+ ticket SupportTicket @relation(fields:[ticketId], references:[id], onDelete:Cascade)
+ @@index([ticketId, createdAt])
+}
+model Notification {
+ id String @id @default(cuid())
+ userId String
+ title String
+ body String
+ readAt DateTime?
+ createdAt DateTime @default(now())
+ user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+ @@index([userId, readAt, createdAt])
+}
+model Achievement {
+ id String @id @default(cuid())
+ slug String @unique
+ name String
+ description String
+ icon String?
+ users UserAchievement[]
+}
+model UserAchievement {
+ id String @id @default(cuid())
+ userId String
+ achievementId String
+ earnedAt DateTime @default(now())
+ user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+ achievement Achievement @relation(fields:[achievementId], references:[id], onDelete:Cascade)
+ @@unique([userId, achievementId])
+}
+model ServerEvent {
+ id String @id @default(cuid())
+ title String
+ description String
+ startsAt DateTime
+ endsAt DateTime?
+ published Boolean @default(false)
+ createdAt DateTime @default(now())
+}
+model PlayerStatistic {
+ id String @id @default(cuid())
+ minecraftUuid String @unique
+ playtimeSeconds BigInt @default(0)
+ kills Int @default(0)
+ deaths Int @default(0)
+ balancePaise BigInt @default(0)
+ blocksMined BigInt @default(0)
+ blocksPlaced BigInt @default(0)
+ updatedAt DateTime @updatedAt
+}
+model AuditLog {
+ id String @id @default(cuid())
+ actorUserId String?
+ action String
+ targetType String
+ targetId String
+ ipHash String?
+ metadata Json?
+ createdAt DateTime @default(now())
+ actor User? @relation("Actor", fields:[actorUserId], references:[id], onDelete:SetNull)
+ @@index([targetType, targetId, createdAt])
+ @@index([actorUserId, createdAt])
+}
