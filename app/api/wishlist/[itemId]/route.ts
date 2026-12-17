@@ -1,0 +1,3 @@
+import {NextRequest,NextResponse} from "next/server";import {prisma} from "@/lib/prisma";import {getCurrentUser} from "@/lib/auth";import {jsonError,sameOrigin} from "@/lib/http-security";
+export const runtime="nodejs";
+export async function DELETE(req:NextRequest,{params}:{params:Promise<{itemId:string}>}){if(!sameOrigin(req))return jsonError("Invalid request origin.",403);const user=await getCurrentUser();if(!user)return jsonError("Sign in required.",401);const {itemId}=await params;const result=await prisma.wishlistItem.deleteMany({where:{id:itemId,userId:user.id}});if(!result.count)return jsonError("Wishlist item not found.",404);return NextResponse.json({ok:true})}
